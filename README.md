@@ -1,5 +1,5 @@
 <div align="center">
-# Hotel Ratings --- Microservices
+ Hotel Ratings --- Microservices
 
 **A Spring Boot microservices backend for managing users, hotels, and
 ratings.**
@@ -12,7 +12,7 @@ and Redis.
 Boot](https://img.shields.io/badge/Spring%20Boot-3.4.9-6DB33F?logo=springboot)](https://spring.io/projects/spring-boot)
 [![Spring
 Cloud](https://img.shields.io/badge/Spring%20Cloud-2024.x-6DB33F?logo=spring)](https://spring.io/projects/spring-cloud)
-[![Security](https://img.shields.io/badge/Security-Auth0%20%2B%20JWT-black?logo=auth0)](https://auth0.com/)
+[![Security](https://img.shields.io/badge/Security-Auth0%20%2B%20JWT-orange?logo=auth0)](https://auth0.com/)
 [![Databases](https://img.shields.io/badge/Databases-MySQL%20%7C%20MongoDB-blue)](https://www.mysql.com/)
 </div>
 
