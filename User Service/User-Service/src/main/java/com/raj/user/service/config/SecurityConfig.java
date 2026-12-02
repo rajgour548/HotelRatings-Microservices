@@ -1,5 +1,5 @@
-package com.raj.user.service.config;
 
+package com.raj.user.service.config;
 
 import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.context.annotation.Bean;
@@ -7,60 +7,65 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.client.RestTemplate;
-
-import java.util.*;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http) throws Exception {
+
         http
                 .authorizeHttpRequests(auth -> auth
-                        // Public endpoint for first-login user creation
-                        .requestMatchers(HttpMethod.POST, "/users/create").permitAll()
 
-                        // All other /users/** endpoints require "manage:user-ratings" authority
-                        .requestMatchers("/users/**").hasAuthority("manage:user-ratings")
+                        // Current user's own profile
+                        .requestMatchers("/users/me")
+                        .authenticated()
 
-                        // Any other endpoint requires authentication
+                        // Only admins can read other users
+                        .requestMatchers(HttpMethod.GET, "/users/**")
+                        .hasAuthority("manage:users")
+
+                        // Management operations
+                        .requestMatchers(HttpMethod.PUT, "/users/**")
+                        .hasAuthority("manage:users")
+
+                        .requestMatchers(HttpMethod.DELETE, "/users/**")
+                        .hasAuthority("manage:users")
+
+                        .requestMatchers(HttpMethod.POST, "/users/**")
+                        .hasAuthority("manage:users")
+
                         .anyRequest().authenticated()
                 )
+
                 .oauth2ResourceServer(oauth2 -> oauth2
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
-                ) .csrf(csrf -> csrf.disable()); // Disable CSRF for API endpoints, optional
+                        .jwt(jwt -> jwt
+                                .jwtAuthenticationConverter(
+                                        jwtAuthenticationConverter()
+                                )
+                        )
+                )
+
+                .csrf(csrf -> csrf.disable());
 
         return http.build();
     }
 
-
     @Bean
     public JwtAuthenticationConverter jwtAuthenticationConverter() {
-        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(new KeycloakRoleConverter());
+
+        JwtAuthenticationConverter converter =
+                new JwtAuthenticationConverter();
+
+        converter.setJwtGrantedAuthoritiesConverter(
+                new Auth0JwtAuthoritiesConverter()
+        );
+
         return converter;
     }
-
-
-
-    @Bean
-    @LoadBalanced
-    public RestTemplate restTemplate() {
-        RestTemplate restTemplate = new RestTemplate();
-        return restTemplate;
-    }
-
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
-
 }

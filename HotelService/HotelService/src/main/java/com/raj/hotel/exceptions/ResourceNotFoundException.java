@@ -5,7 +5,4 @@ public class ResourceNotFoundException extends RuntimeException{
         super(s);
     }
 
-    public ResourceNotFoundException(){
-        super("resource not found !!");
-    }
 }

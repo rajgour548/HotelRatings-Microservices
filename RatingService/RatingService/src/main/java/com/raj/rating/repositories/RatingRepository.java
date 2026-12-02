@@ -9,4 +9,7 @@ public interface RatingRepository extends MongoRepository<Rating,String> {
 
     List<Rating> findByUserId(String userId);
     List<Rating> findByHotelId(String hotelId);
+    void deleteByUserId(String userId);
+
+    void deleteByHotelId(String hotelId);
 }

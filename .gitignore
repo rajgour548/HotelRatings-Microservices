@@ -1,3 +1,17 @@
+# IntelliJ IDEA
 .idea/
 *.iml
 out/
+
+# Maven build output
+**/target/
+
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+
+# Local configuration files
+application-local.properties
+application-local.yml
+application-local.yaml

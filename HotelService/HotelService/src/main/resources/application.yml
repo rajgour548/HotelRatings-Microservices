@@ -1,7 +1,20 @@
+server:
+  port: 8081
 spring:
   application:
     name: hotelservice
-  profile:
+  datasource:
+    username: root
+    password: ${db_password}
+    url: ${db_url}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+  profiles:
     active: default
   config:
     import: optional:configserver:http://localhost:8084
@@ -10,4 +23,6 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: https://dev-nzmagm11qqjt38mo.us.auth0.com/
+          issuer-uri: ${auth0_issuer-uri}
+auth0:
+  audience: ${auth0_audience}

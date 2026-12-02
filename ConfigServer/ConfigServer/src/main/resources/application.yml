@@ -6,5 +6,5 @@ spring:
     config:
       server:
         git:
-          uri: https://github.com/rajgour548/Hotel-Ratings-Microservices-Config
+          uri: ${git_uri}
           clone-on-start: true

@@ -1,9 +1,10 @@
+
 package com.raj.user.service.entities;
 
-import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,33 +18,43 @@ import java.util.List;
 public class User {
 
     @Id
-    @Column(name = "ID")
-    private String userId;   // internal primary key (UUID)
+    @Column(name = "id", nullable = false, updatable = false)
+    private String userId;
 
-    @Column(name = "EMAIL", unique = true, nullable = false)
+    @Column(name = "auth0_subject", nullable = false, unique = true)
+    private String auth0Subject;
+
+    @Column(name = "email", nullable = false)
     private String userEmail;
 
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "user_auth0_ids", joinColumns = @JoinColumn(name = "user_id"))
-    @Column(name = "auth0_id")
-    private List<String> auth0Id = new ArrayList<>();
-
-    @Column(name = "USERNAME", length = 50)
+    @Column(name = "username")
     private String userName;
 
-    @Column(name = "PICTURE")
-    private String picture;
-
-    @Column(name = "EMAIL_VERIFIED")
+    @Column(name = "email_verified")
     private boolean emailVerified;
 
-    @Column(name = "ENABLED")
+    @Column(name = "enabled", nullable = false)
+    @Builder.Default
     private boolean enabled = true;
 
-    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
-    @JsonManagedReference
-    private List<UserRole> roles = new ArrayList<>();
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
 
     @Transient
+    @Builder.Default
     private List<Rating> ratings = new ArrayList<>();
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+        updatedAt = createdAt;
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
 }

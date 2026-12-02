@@ -1,15 +1,33 @@
+
 package com.raj.hotel.payload;
 
-import lombok.*;
-import org.springframework.http.HttpStatus;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.Instant;
+import java.util.Map;
 
 @Getter
 @Setter
+@Builder
 @AllArgsConstructor
 @NoArgsConstructor
-@Builder
-public class ApiResponse {
-    private String message;
-    private HttpStatus status;
+public class ApiResponse<T> {
+
+    private Instant timestamp;
+
+    private int status;
+
     private boolean success;
+
+    private String message;
+
+    private T data;
+
+    private String path;
+
+    private Map<String, String> errors;
 }

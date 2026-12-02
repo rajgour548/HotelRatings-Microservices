@@ -1,108 +1,164 @@
+
 package com.raj.user.service.controllers;
 
-import com.raj.user.service.dto.LoginRequest;
-import com.raj.user.service.dto.LoginResponse;
 import com.raj.user.service.entities.User;
+import com.raj.user.service.exceptions.ResourceNotFoundException;
+import com.raj.user.service.payload.ApiResponse;
 import com.raj.user.service.services.UserService;
-import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+
+
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
-import io.github.resilience4j.retry.annotation.Retry;
+
+import jakarta.servlet.http.HttpServletRequest;
+
+import lombok.RequiredArgsConstructor;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
+import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/users")
+@RequiredArgsConstructor
 public class UserController {
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
 
+    private final Logger logger =
+            LoggerFactory.getLogger(UserController.class);
 
-    private Logger logger = LoggerFactory.getLogger(UserService.class);
+    // Create or synchronize authenticated user's profile
+    @PutMapping("/me")
+    public ResponseEntity<ApiResponse<User>> syncCurrentUser(
+            HttpServletRequest request) {
 
-    @PostMapping("/create")
-    public ResponseEntity<User> createUser(@RequestBody User user) {
-        User savedUser = userService.createUser(user);
-        return ResponseEntity.ok(savedUser);
+        User user = userService.syncCurrentUser();
+
+        return successResponse(
+                user,
+                HttpStatus.OK,
+                "User profile synchronized successfully",
+                request.getRequestURI()
+        );
     }
 
+    // Get authenticated user's local profile
+    @GetMapping("/me")
+    public ResponseEntity<ApiResponse<User>> getCurrentUser(
+            HttpServletRequest request) {
 
-    int retry=0;
+        User user = userService.getCurrentUser();
+
+        return successResponse(
+                user,
+                HttpStatus.OK,
+                "User profile fetched successfully",
+                request.getRequestURI()
+        );
+    }
+
+    // Get user with ratings and hotel information
     @GetMapping("/{userId}")
-    @RateLimiter(name = "ratingHotelRateLimiter", fallbackMethod = "ratingHotelFallback")
-    @Retry(name="ratingHotelService")
-    @CircuitBreaker(name="ratingHotelBreaker", fallbackMethod = "ratingHotelFallback")
-    public ResponseEntity<User> getUserById(@PathVariable String userId){
-        retry++;
-        logger.info("retrycount:{}",retry);
+    @RateLimiter(
+            name = "ratingHotelRateLimiter",
+            fallbackMethod = "ratingHotelFallback"
+    )
+    public ResponseEntity<ApiResponse<User>> getUserById(
+            @PathVariable String userId,
+            HttpServletRequest request) {
+
+        logger.info("Fetching user: {}", userId);
+
         User user = userService.getUser(userId);
-        return ResponseEntity.ok(user);
-    }
-    // creting fallback method for rating and hotel service
-    // circuitbreaker flow : Service healthy → CB CLOSED → all calls pass
-    //Service starts failing → failures counted
-    //Failures exceed threshold → CB OPEN → fallback only
-    //After wait time → CB HALF-OPEN → test limited calls
-    //If success → CB CLOSED → normal again
-    //If fail → CB OPEN → repeat cycle
-    // i added circuit breaker at userservice for ratingservice and hotelservice and at api gateway
 
-    public ResponseEntity<User> ratingHotelFallback(String userId,Exception ex){
-        logger.info("Fallback executed because some services are down",ex.getMessage());
-        User user = User.builder().userEmail("dummy@gmail.com").userName("dummy").userId("1233445").build();
-        return new ResponseEntity<User>(user,HttpStatus.OK);
+        return successResponse(
+                user,
+                HttpStatus.OK,
+                "User fetched successfully",
+                request.getRequestURI()
+        );
     }
 
+    // Fallback when downstream services are unavailable
+    public ResponseEntity<ApiResponse<User>> ratingHotelFallback(
+            String userId,
+            HttpServletRequest request,
+            Throwable ex) {
 
-    @GetMapping
-    public ResponseEntity<List<User>> getAllUser(){
-        List<User> allUser = userService.getAllUser();
-        return ResponseEntity.ok(allUser);
-    }
-
-    @PutMapping("/{userId}")
-    public ResponseEntity<User> updateUser(@PathVariable String userId,
-                                           @RequestBody User user) {
-        user.setUserId(userId); // ensure correct user is updated
-        User updatedUser = userService.updateUser(user);
-        return ResponseEntity.ok(updatedUser);
-    }
-
-    @DeleteMapping("/{userId}")
-    public ResponseEntity<User> deleteUser(@PathVariable String userId) {
-        User deletedUser = userService.deleteUser(userId);
-        return ResponseEntity.ok(deletedUser);
-    }
-
-    @PutMapping("/users/{userId}/promote")// Only admin can call
-    public ResponseEntity<User> promoteToAdmin(@PathVariable String userId) {
-        User updatedUser = userService.promoteUserToAdmin(userId); // call interface method
-        return ResponseEntity.ok(updatedUser);
-    }
-
-
-
-        @GetMapping("/me")
-        public Map<String, Object> getProfile(@AuthenticationPrincipal Jwt jwt) {
-            Map<String, Object> profile = new HashMap<>();
-            profile.put("user_id", jwt.getSubject());
-            profile.put("email", jwt.getClaimAsString("email"));
-            profile.put("roles", jwt.getClaimAsStringList("https://hotel.com/roles"));
-            profile.put("permissions", jwt.getClaimAsStringList("permissions"));
-            return profile;
+        // Do not convert business-level 404 errors into 503 errors.
+        if (ex instanceof ResourceNotFoundException) {
+            throw (ResourceNotFoundException) ex;
         }
 
+        logger.error(
+                "Unable to fetch user details for {}: {}",
+                userId,
+                ex.getMessage()
+        );
 
+        ApiResponse<User> response = ApiResponse.<User>builder()
+                .timestamp(Instant.now())
+                .status(HttpStatus.SERVICE_UNAVAILABLE.value())
+                .success(false)
+                .message("User details are temporarily unavailable")
+                .data(null)
+                .path(request.getRequestURI())
+                .errors(null)
+                .build();
 
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(response);
+    }
+
+    // Get all users
+    @GetMapping
+    public ResponseEntity<ApiResponse<List<User>>> getAllUser(
+            HttpServletRequest request) {
+
+        List<User> users = userService.getAllUser();
+
+        return successResponse(
+                users,
+                HttpStatus.OK,
+                "Users fetched successfully",
+                request.getRequestURI()
+        );
+    }
+
+    // Delete user
+    @DeleteMapping("/{userId}")
+    public ResponseEntity<Void> deleteUser(
+            @PathVariable String userId) {
+
+        userService.deleteUser(userId);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    // Common success response builder
+    private <T> ResponseEntity<ApiResponse<T>> successResponse(
+            T data,
+            HttpStatus status,
+            String message,
+            String path) {
+
+        ApiResponse<T> response = ApiResponse.<T>builder()
+                .timestamp(Instant.now())
+                .status(status.value())
+                .success(true)
+                .message(message)
+                .data(data)
+                .path(path)
+                .errors(null)
+                .build();
+
+        return ResponseEntity.status(status).body(response);
+    }
 }

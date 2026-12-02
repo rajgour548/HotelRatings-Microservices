@@ -1,12 +1,13 @@
 package com.raj.rating.services;
 
+import com.raj.rating.dto.CreateRatingRequest;
 import com.raj.rating.entities.Rating;
 
 import java.util.List;
 
 public interface RatingService {
     //create ratings
-    Rating createRatings(Rating rating);
+    Rating createRatings(CreateRatingRequest request);
 
     //get all ratings
     List<Rating> getAllRatings();
@@ -16,6 +17,10 @@ public interface RatingService {
 
     //get ratings by hotelId
     List<Rating> getRatingByHotelId(String hotelId);
+
+    void deleteRatingsByUserId(String userId);
+
+    void deleteRatingsByHotelId(String hotelId);
 
 
 }

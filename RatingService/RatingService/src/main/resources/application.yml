@@ -1,7 +1,14 @@
+server:
+  port: 8082
 spring:
   application:
-    name: ratingservice
-  profile:
+    name: RATINGSERVICE
+  data:
+    mongodb:
+      uri: ${db_url}
+      database: hotelratingsdb
+      auto-index-creation: true
+  profiles:
     active: default
   config:
     import: optional:configserver:http://localhost:8084
@@ -10,4 +17,6 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: https://dev-nzmagm11qqjt38mo.us.auth0.com/
+          issuer-uri: ${auth0_issuer-uri}
+auth0:
+  audience: ${auth0_audience}
