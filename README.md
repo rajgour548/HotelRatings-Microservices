@@ -1,4 +1,4 @@
-::: {align="center"}
+<div align="center">
 # Hotel Ratings --- Microservices
 
 **A Spring Boot microservices backend for managing users, hotels, and
@@ -14,7 +14,7 @@ Boot](https://img.shields.io/badge/Spring%20Boot-3.4.9-6DB33F?logo=springboot)](
 Cloud](https://img.shields.io/badge/Spring%20Cloud-2024.x-6DB33F?logo=spring)](https://spring.io/projects/spring-cloud)
 [![Security](https://img.shields.io/badge/Security-Auth0%20%2B%20JWT-black?logo=auth0)](https://auth0.com/)
 [![Databases](https://img.shields.io/badge/Databases-MySQL%20%7C%20MongoDB-blue)](https://www.mysql.com/)
-:::
+</div>
 
 ------------------------------------------------------------------------
 
@@ -619,7 +619,7 @@ application is not included in this repository.
 
 ------------------------------------------------------------------------
 
-::: {align="center"}
+<div align="center">
 **Built to practice and demonstrate Java backend development with Spring
 Boot and microservices.**
-:::
+</div>
